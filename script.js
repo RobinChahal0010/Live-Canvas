@@ -1956,6 +1956,19 @@ function activateTool(
     currentTool =
         tool;
 
+    const annotationMode = [
+        "pen",
+        "eraser",
+        "highlighter",
+        "lightPen"
+    ].includes(tool);
+
+    document.querySelectorAll(
+        "#objectLayer [data-type='file'] .file-annotation-canvas"
+    ).forEach(annotationCanvas => {
+        annotationCanvas.style.pointerEvents = annotationMode ? "auto" : "none";
+    });
+
     updateResizeOverlay();
 
     setActiveTool(
@@ -4860,6 +4873,46 @@ function createFileObject(
     card.dataset.objectId = id;
     card.dataset.src = url;
     card.dataset.name = name;
+    card.dataset.annotations = JSON.stringify(
+        Array.isArray(data.annotations) ? data.annotations : []
+    );
+
+    const isDocument = /\.(pdf|txt)$/i.test(name);
+
+    if (isDocument) {
+        card.textContent = "";
+        card.style.width = `${Number(data.width) > 0 ? Number(data.width) : 600}px`;
+        card.style.height = `${Number(data.height) > 0 ? Number(data.height) : 800}px`;
+        card.style.padding = "0";
+        card.style.whiteSpace = "normal";
+
+        const preview = document.createElement("iframe");
+        preview.className = "file-document-preview";
+        preview.src = url;
+        preview.title = name;
+        preview.setAttribute("aria-label", name);
+        preview.style.width = "100%";
+        preview.style.height = "100%";
+        preview.style.border = "0";
+        preview.style.pointerEvents = "none";
+        preview.style.display = "block";
+        card.appendChild(preview);
+
+        const annotationCanvas = document.createElement("canvas");
+        annotationCanvas.className = "file-annotation-canvas";
+        annotationCanvas.width = 600;
+        annotationCanvas.height = 800;
+        annotationCanvas.style.position = "absolute";
+        annotationCanvas.style.inset = "0";
+        annotationCanvas.style.width = "100%";
+        annotationCanvas.style.height = "100%";
+        annotationCanvas.style.pointerEvents = "auto";
+        annotationCanvas.style.touchAction = "none";
+        card.appendChild(annotationCanvas);
+
+        setupFileAnnotation(card);
+        redrawFileAnnotations(card);
+    }
 
     card.addEventListener(
         "dblclick",
@@ -4898,7 +4951,8 @@ function createFileObject(
                 src: url,
                 name,
                 x,
-                y
+                y,
+                annotations: Array.isArray(data.annotations) ? data.annotations : []
             }
         );
 

@@ -257,8 +257,9 @@ router.use(
                 ".gif",
                 ".webp"
             ].includes(ext);
+            const isDocument = [".pdf", ".txt"].includes(ext);
 
-            if (!isImage) {
+            if (!isImage && !isDocument) {
                 res.setHeader(
                     "Content-Disposition",
                     "attachment"
