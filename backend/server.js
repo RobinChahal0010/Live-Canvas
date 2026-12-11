@@ -9,8 +9,8 @@ const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
 const mongoose = require("mongoose");
-require("dotenv").config();
 const jwt = require("jsonwebtoken");
+const { JWT_SECRET } = require("./config");
 const authRoutes = require("./routes/auth");
 const Board = require("./models/Board");
 
@@ -445,7 +445,7 @@ io.use((socket, next) => {
         return next(new Error("Authentication required"));
     }
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, JWT_SECRET);
         socket.user = decoded;
         console.log(
             `Socket authenticated: ${socket.id} (${decoded.email || decoded.name || "unknown user"})`
@@ -1152,9 +1152,14 @@ socket.on("canvas-style-change", (data) => {
 
     socket.on(
         "board-state-update",
-        (incomingState) => {
+        (incomingState, acknowledge) => {
+
+            const respond = typeof acknowledge === "function"
+                ? acknowledge
+                : () => {};
 
             if (!socket.boardId) {
+                respond({ success: false });
                 return;
             }
 
@@ -1162,6 +1167,7 @@ socket.on("canvas-style-change", (data) => {
                 !incomingState ||
                 typeof incomingState !== "object"
             ) {
+                respond({ success: false });
                 return;
             }
 
@@ -1192,6 +1198,8 @@ socket.on("canvas-style-change", (data) => {
                 "board-state",
                 sanitized
             );
+
+            respond({ success: true, boardId: socket.boardId });
 
         }
     );
