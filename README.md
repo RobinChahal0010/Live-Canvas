@@ -1,8 +1,8 @@
 # LiveCanvas
 
-LiveCanvas is a real-time collaborative whiteboard for turning ideas into shared visual work. It combines a friendly project dashboard with a multi-user canvas where collaborators can draw, add objects, move around the board, and see one another’s cursors as they work.
+LiveCanvas is a real-time collaborative whiteboard for turning ideas into shared visual work. It combines a React project dashboard with a multi-user canvas where collaborators can draw, add objects, move around the board, and see one another’s cursors as they work.
 
-The application is deliberately lightweight: the user interface is built with plain HTML, CSS, and JavaScript, while an Express and Socket.IO server provides live board synchronization. No build step or framework tooling is required to run it locally.
+The application uses React and Vite for a component-based user interface, React Router for client-side navigation, and an Express and Socket.IO server for live board synchronization. Vite provides the development server and builds the production frontend.
 
 ## Highlights
 
@@ -13,21 +13,21 @@ The application is deliberately lightweight: the user interface is built with pl
 - Select, drag, update, and delete objects on the canvas.
 - Pan and zoom the workspace, extend pages, and use undo/redo controls.
 - See connected collaborators, their assigned avatars, and their live cursor positions.
-- Search and sort locally saved boards by recency, name, or age.
-- Store local account and board metadata in browser storage, with a server-side in-memory board state for live sessions.
+- Search and sort MongoDB-backed boards by recency, name, or age.
+- Store authentication in browser storage, board data in MongoDB, and live state on the server.
 
 ## User journey
 
 ```mermaid
 flowchart TD
-    A[Open LiveCanvas] --> B{Signed in?}
+    A[Open LiveCanvas React app] --> B{Signed in?}
     B -- No --> C[Create an account or log in]
     C --> D[Saved Boards dashboard]
     B -- Yes --> D
     D --> E{Start a board}
     E -- Create --> F[Set board name and canvas style]
     E -- Join --> G[Enter shared board code]
-    F --> H[Open canvas]
+    F --> H[Open React canvas]
     G --> H
     H --> I[Draw, add objects, pan, zoom, and edit]
     I --> J[Socket.IO synchronizes changes]
@@ -55,14 +55,14 @@ sequenceDiagram
 
 ## Pages
 
-| Page | Purpose | Main capabilities |
+| Page | React route | Main capabilities |
 | --- | --- | --- |
-| `home.html` | Landing page | Introduces LiveCanvas, explains the product, and directs a visitor to authentication or their saved boards. |
-| `signup.html` | Registration | Validates a name, email, and password; stores the local account; starts a browser session. |
-| `login.html` | Authentication | Verifies locally stored credentials and takes the user to the Saved Boards dashboard. |
-| `saved.html` | Project dashboard | Creates or joins boards, selects canvas styles, searches boards, sorts projects, and manages the local account menu. |
-| `room.html` | Room entry | Creates a shareable room link or joins a room by code after authentication. |
-| `index.html` | Collaborative canvas | Provides drawing tools, object editing, board sharing, collaborators, live cursors, navigation, zoom, and synchronization. |
+| Landing | `/` and `/home` | Introduces LiveCanvas and directs visitors to authentication or saved boards. |
+| Sign-up | `/signup` | Validates a name, email, and password; creates the account and starts a browser session. |
+| Login | `/login` | Authenticates credentials and takes the user to the Saved Boards dashboard. |
+| Saved Boards | `/saved` | Creates or joins boards, chooses canvas styles, searches boards, sorts projects, and manages the account menu. |
+| Room | `/room` | Creates a shareable room link or joins a room by code after authentication. |
+| Canvas | `/board`, `/canvas`, or `/?board=<code>` | Provides drawing tools, object editing, sharing, collaborators, live cursors, navigation, zoom, and synchronization. |
 
 ## Canvas capabilities
 
@@ -86,24 +86,25 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    U[Browser] --> UI[HTML, CSS, and JavaScript UI]
+    U[Browser] --> UI[React components and React Router]
     UI <--> LS[localStorage and sessionStorage]
     UI <--> IO[Socket.IO client]
     IO <--> S[Express + Socket.IO server]
-    S <--> R[In-memory board rooms]
+    S <--> R[MongoDB board rooms]
     R <--> C[Other connected browsers]
 ```
 
 ### Frontend
 
-- Plain HTML pages define the landing, authentication, dashboard, room, and canvas experiences.
-- `style.css` and `auth.css` provide the shared canvas and authentication styling.
-- `script.js` owns canvas tools, object state, local caching, board controls, and Socket.IO client events.
-- `cursor.js` renders the custom local pointer and collaborator cursor presentation.
+- React components in `frontend/src/pages/` define the landing, authentication, dashboard, room, and canvas experiences.
+- `frontend/src/App.jsx` configures React Router routes and wraps the app with the shared cursor context.
+- `frontend/src/styles/` provides component styles for the landing page, authentication, dashboard, canvas, and custom cursor.
+- `frontend/src/pages/CanvasPage.jsx` owns canvas tools, object state, React state, board controls, and Socket.IO client events.
+- `frontend/src/context/` and `frontend/src/components/` provide shared cursor behaviour and rendering.
 
 ### Backend
 
-- `backend/server.js` serves the static frontend and exposes the Socket.IO server.
+- `backend/server.js` exposes the Express API and Socket.IO server, and serves the built React app when `frontend/dist/` exists.
 - Board sessions are cached in memory and persisted to MongoDB.
 - Signup, login, upload management, and Socket.IO connections are authenticated by the backend with bcrypt-hashed passwords and JWTs.
 - Multer stores uploaded files in `backend/uploads/`; MongoDB stores their metadata.
@@ -115,9 +116,9 @@ flowchart LR
 
 The backend is a Node.js application using Express and Socket.IO.
 
-- Express serves the project root as static files and sends `home.html` for `GET /`.
+- Express exposes authentication, board, upload, file, and health routes.
 - `express.json({ limit: "10mb" })` is enabled for JSON request bodies.
-- Socket.IO uses the same HTTP server as Express and accepts `GET` and `POST` origins through its current permissive CORS configuration (`origin: "*"`).
+- Socket.IO uses the same HTTP server as Express and accepts configured frontend origins through CORS middleware.
 - `GET /health` returns `{ status, service, boards, time }`, which is useful for checking that the process is alive.
 - The default port is `3000`.
 
@@ -135,7 +136,7 @@ MongoDB stores board pages and object state, including normalized image annotati
 
 ### Socket.IO rooms and synchronization
 
-When a browser emits `join-room`, the server validates its board code and display name, creates the board if necessary, and joins the socket to a Socket.IO room named after that board code. The joining client receives the current board state and collaborator list; other members receive a user-joined update.
+When a browser emits `join-room`, the server validates its board code and display name, creates or loads the board, and joins the socket to a Socket.IO room named after that board code. The joining client receives the current board state and collaborator list; other members receive a user-joined update.
 
 The server maintains and broadcasts collaboration events for:
 
@@ -168,17 +169,16 @@ Socket.IO requires a valid backend-issued JWT before accepting a connection. A v
 
 ### Browser local storage
 
-`localStorage` persists for the current browser profile until the user clears site data. LiveCanvas uses it for client-side display and cache state:
+`localStorage` persists for the current browser profile until the user clears site data. LiveCanvas uses it for client-side session and cache state:
 
 | Key | Value stored | Purpose |
 | --- | --- | --- |
 | `token` | Backend-issued JWT | Sent to protected HTTP and Socket.IO endpoints; the backend verifies it. |
 | `loggedInUser` | `{ name, email }` | Display cache only; it is not an authorization credential. |
-| `savedBoards` | Array of board metadata | Stores board IDs, names, style choices, dates, update times, and dashboard colour indexes. |
+| `savedBoards` | Legacy board metadata | Kept for compatibility by selected React utilities and migration cleanup. |
 | `userProfilePicIdx` | Profile-image number | Keeps a consistent generated profile image for the user. |
-| `liveCanvasDocument_<boardId>` | Cached document object | Saves pages, drawings, objects, the local zoom preference, title, canvas style, current page, and save time for a board. |
 
-The document cache is a browser-side fallback and convenience layer. It is separate from the server’s live in-memory board state.
+Board summaries and document state are primarily stored in MongoDB. React utilities use browser storage for authentication and temporary navigation context.
 
 ### Session retention
 
@@ -195,16 +195,16 @@ Authentication is enforced by backend routes and Socket.IO middleware. The brows
 
 ### Password handling
 
-Passwords are hashed on the backend with bcrypt. Signup and login issue a JWT that expires after seven days; `/api/auth/me`, protected file APIs, and Socket.IO verify that token server-side. The JWT is stored by the current browser client in `localStorage`, so production deployments should use HTTPS and consider an httpOnly cookie-based session if protection from script access is required.
+Passwords are hashed on the backend with bcrypt. Signup and login issue a JWT that expires after seven days; `/api/auth/me`, protected file APIs, and Socket.IO verify that token server-side. The JWT is stored by the React client in `localStorage`, so production deployments should use HTTPS and consider an httpOnly cookie-based session if protection from script access is required.
 
 ### What is and is not persisted
 
 | Data | Persistence location | Lifecycle |
 | --- | --- | --- |
-| Local account and dashboard metadata | Browser `localStorage` | Survives page reloads and browser restarts until site data is cleared. |
+| React account session | Browser `localStorage` | Survives reloads and browser restarts until explicitly cleared. |
 | Current navigation context | Browser `sessionStorage` | Intended for the active tab/session. |
-| Cached board document | Browser `localStorage` | Survives reloads as a local fallback. |
-| Active collaborative board | Server memory | Available to connected clients until the server process restarts. |
+| Boards and memberships | MongoDB | Persists until deleted or removed from the database. |
+| Active collaborative board | Server memory | Available to connected clients and refreshed from MongoDB after restart. |
 | Socket connection / room membership | Socket.IO server memory | Exists only while the client connection is open. |
 
 ## Project structure
@@ -213,21 +213,23 @@ Passwords are hashed on the backend with bcrypt. Signup and login issue a JWT th
 Live-Canvas/
 ├── assets/                 # Logos, illustrations, profile images, and stickers
 ├── backend/
-│   ├── package.json         # Backend dependencies and start command
-│   └── server.js            # Express + Socket.IO collaboration server
-├── auth.css                 # Shared login and sign-up styles
-├── cursor.js                # Custom cursor behavior
-├── home.html                # Landing page
-├── index.html               # Collaborative whiteboard
-├── login.html               # Login page and client logic
-├── login.js
-├── room.html                # Create/join room page
-├── room.js
-├── saved.html               # Saved-boards dashboard
-├── script.js                # Whiteboard behavior and real-time client logic
-├── signup.html              # Registration page
-├── signup.js
-└── style.css                # Shared whiteboard and room styles
+│   ├── package.json        # Backend dependencies and start command
+│   ├── routes/             # Authentication and board REST routes
+│   ├── models/             # MongoDB models
+│   ├── middleware/         # JWT verification middleware
+│   └── server.js           # Express + Socket.IO collaboration server
+├── frontend/
+│   ├── package.json        # React and Vite dependencies
+│   ├── vite.config.js      # Vite dev server and API proxy configuration
+│   └── src/
+│       ├── App.jsx         # React Router application routes
+│       ├── main.jsx        # React DOM entry point
+│       ├── components/     # Shared React components
+│       ├── context/        # Shared React context
+│       ├── hooks/          # Shared React hooks
+│       ├── pages/          # Landing, auth, dashboard, room, and canvas pages
+│       └── styles/         # Page and component styles
+└── package.json            # Workspace convenience scripts
 ```
 
 ## Screenshots
@@ -254,7 +256,7 @@ Live-Canvas/
 
 ### Saved Boards dashboard
 
-<img width="1911" height="933" alt="image" src="https://github.com/user-attachments/assets/49b08f83-89c7-4169-ad41-9d0222366bb8" />
+<img width="1911" height="933" alt="image" src="https://github.com/user-attachments/assets/491e58b6-4918-4d8e-8dd8-83c29b4ae52e" />
 
 
 ### Collaborative canvas
@@ -264,7 +266,7 @@ Live-Canvas/
 
 
 
-<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/9e330f74-6237-48d3-a4e1-b11d60757105" />
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/eea2937e-cb7a-40b6-b5d7-a8d7f4d1234e" />
 
 
 
@@ -278,40 +280,44 @@ Live-Canvas/
 ## Run locally
 
 1. Clone or download this repository, then open a terminal in the project root.
-2. Install the backend dependencies:
+2. Install backend and frontend dependencies:
 
    ```bash
    cd backend
    npm install
+   cd ../frontend
+   npm install
+   cd ..
    ```
 
-    For local development, the backend creates and persists a random JWT secret in the ignored `backend/.jwt-secret` file when `JWT_SECRET` is not set. Production must provide `JWT_SECRET` explicitly. Set `MONGODB_URI` in `backend/.env` to use a non-default MongoDB instance.
+   For local development, the backend creates and persists a random JWT secret in the ignored `backend/.jwt-secret` file when `JWT_SECRET` is not set. Set `MONGODB_URI` in `backend/.env` for a non-default MongoDB instance.
 
-3. Start LiveCanvas:
+3. Start MongoDB, then run the backend and Vite development server in separate terminals:
 
    ```bash
-   npm start
+   npm run dev:backend
+   npm run dev:frontend
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+4. Open [http://localhost:5173](http://localhost:5173) in your browser.
 5. Create an account, open a board from **Saved Boards**, and share the board code with another browser session to try real-time collaboration.
 
 ### Useful local URLs
 
 | URL | Description |
 | --- | --- |
-| `http://localhost:3000/` | Landing page |
+| `http://localhost:5173/` | React landing page |
 | `http://localhost:3000/health` | JSON health/status response |
-| `http://localhost:3000/login.html` | Login page |
-| `http://localhost:3000/signup.html` | Registration page |
-| `http://localhost:3000/saved.html` | Saved Boards dashboard |
+| `http://localhost:5173/login` | React login page |
+| `http://localhost:5173/signup` | React registration page |
+| `http://localhost:5173/saved` | Saved Boards dashboard |
 
 ## Development notes
 
-- The server runs on port `3000` by default.
-- The server serves the frontend directly, so a separate frontend development server is not required.
-- Restarting the Node.js server clears its active in-memory boards. Browser-local saved boards and accounts remain in that browser unless local storage is cleared.
-- For a clean local demo, clear the site’s local storage in your browser’s developer tools and restart the server.
+- Vite runs the React frontend on port `5173` and proxies API, upload, health, and Socket.IO traffic to the backend on port `3000`.
+- To serve a production frontend locally, run `npm run build:frontend` and then `npm start`; the backend will serve `frontend/dist/`.
+- Restarting the Node.js server clears active in-memory boards. MongoDB-backed boards and accounts remain available after restart.
+- For a clean local demo, clear the browser’s site storage and restart the backend.
 
 ## License
 
