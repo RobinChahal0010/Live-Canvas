@@ -638,15 +638,45 @@ if (
     );
 
     const _socketToken = localStorage.getItem("token");
+    if (!_socketToken) {
+        console.error(
+            "Socket authentication failed: no JWT token found in localStorage"
+        );
+        localStorage.removeItem("loggedInUser");
+        window.location.replace(
+            "login.html?redirect=" +
+            encodeURIComponent(window.location.pathname + window.location.search)
+        );
+        throw new Error("Socket connection blocked until JWT authentication is restored");
+    }
+
+    const socketUrl =
+    window.LIVECANVAS_SOCKET_URL ||
+    window.location.origin;
+
+    console.log(
+    "Socket server:",
+    socketUrl,
+    "Board:",
+    boardId
+    );
+
     socket =
         io(
-            window.location.origin,
+        socketUrl,
             {
                 transports: [
                     "websocket",
                     "polling"
                 ],
-                auth: { token: _socketToken }
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 500,
+            reconnectionDelayMax: 5000,
+            auth: (cb) => {
+                const token = localStorage.getItem("token");
+                cb({ token });
+            }
             }
         );
     // ========================================================
@@ -658,8 +688,10 @@ if (
         () => {
 
             console.log(
-                "Connected:",
-                socket.id
+                "Socket connected:",
+                socket.id,
+                "to board:",
+                boardId
             );
 
             const myProfileIdx =
@@ -790,6 +822,36 @@ if (
         }
     );
 
+    socket.on(
+        "document-state",
+        data => {
+
+            console.log(
+                "Received document state"
+            );
+
+            if (data) {
+                applyServerBoardState(data);
+            }
+
+        }
+    );
+
+    socket.on(
+        "board-state-update",
+        data => {
+
+            console.log(
+                "Received board-state-update"
+            );
+
+            if (data) {
+                applyServerBoardState(data);
+            }
+
+        }
+    );
+
 
     // ========================================================
     // USER JOINED
@@ -868,6 +930,11 @@ socket.on(
     socket.on(
         "canvas-draw",
         data => {
+
+            console.log(
+                "Remote canvas-draw received:",
+                data
+            );
 
             drawRemoteStroke(
                 data
@@ -1164,8 +1231,25 @@ socket.on(
 
             console.error(
                 "Socket connection failed:",
-                error
+                error.message || error
             );
+            console.error(
+                "Authentication detail:",
+                error.description || error.data || "Check JWT token and server logs"
+            );
+
+            if (
+                /auth|token|jwt/i.test(
+                    `${error.message || ""} ${error.description || ""}`
+                )
+            ) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("loggedInUser");
+                window.location.replace(
+                    "login.html?redirect=" +
+                    encodeURIComponent(window.location.pathname + window.location.search)
+                );
+            }
 
         }
     );
@@ -2433,6 +2517,12 @@ function draw(e) {
     if (
         socket?.connected
     ) {
+
+        console.log(
+            "Emitting canvas-draw:",
+            boardId,
+            segment
+        );
 
         socket.emit(
             "canvas-draw",
@@ -5372,6 +5462,22 @@ function applyServerBoardState(
             applyCanvasStyle(
                 state.canvasStyle
             );
+
+        }
+
+        if (
+            typeof state.zoom ===
+            "number"
+        ) {
+
+            zoom =
+                Math.min(
+                    200,
+                    Math.max(
+                        50,
+                        state.zoom
+                    )
+                );
 
         }
 

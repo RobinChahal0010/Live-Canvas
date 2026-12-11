@@ -157,7 +157,8 @@
 
     <script>
         const existingUser = localStorage.getItem('loggedInUser');
-        if (existingUser) {
+        const existingToken = localStorage.getItem('token');
+        if (existingUser && existingToken) {
             window.location.href = 'saved.html';
         }
 

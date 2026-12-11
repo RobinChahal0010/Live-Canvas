@@ -439,14 +439,23 @@ function sanitizeDrawing(data) {
 io.use((socket, next) => {
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (!token) {
+        console.error(
+            `Socket authentication rejected ${socket.id}: no JWT token`
+        );
         return next(new Error("Authentication required"));
     }
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         socket.user = decoded;
+        console.log(
+            `Socket authenticated: ${socket.id} (${decoded.email || decoded.name || "unknown user"})`
+        );
         next();
     } catch (err) {
-        return next(new Error("Invalid token"));
+        console.error(
+            `Socket authentication rejected ${socket.id}: ${err.message}`
+        );
+        return next(new Error("Invalid or expired token"));
     }
 });
 
@@ -736,6 +745,10 @@ socket.on("canvas-style-change", (data) => {
                 return;
             }
 
+            console.log(
+                `Canvas draw received: ${socket.username || socket.id} in board ${socket.boardId}`
+            );
+
 
             const board =
                 getBoard(
@@ -814,6 +827,22 @@ socket.on("canvas-style-change", (data) => {
                     pageIndex
 
                 }
+            );
+
+            const room =
+                io.sockets.adapter.rooms.get(
+                    socket.boardId
+                );
+
+            console.log(
+                `Canvas draw broadcast: board ${socket.boardId}, recipients ${Math.max(0, (room?.size || 0) - 1)}`
+            );
+
+            socket.to(
+                socket.boardId
+            ).emit(
+                "board-state",
+                board
             );
 
         }
@@ -947,7 +976,12 @@ socket.on("canvas-style-change", (data) => {
                 board.pages = sanitizePages(incomingState.pages);
             }
 
+            if (Number.isFinite(Number(incomingState.zoom))) {
+                board.zoom = Math.min(200, Math.max(50, Number(incomingState.zoom)));
+            }
+
             board.updatedAt = Date.now();
+            scheduleBoardPersist(board);
 
             socket.to(socket.boardId).emit("board-state", board);
         }
@@ -1070,6 +1104,17 @@ socket.on("canvas-style-change", (data) => {
                         incomingState.pages
                     );
 
+            }
+
+            if (Number.isFinite(Number(incomingState.zoom))) {
+                board.zoom =
+                    Math.min(
+                        200,
+                        Math.max(
+                            50,
+                            Number(incomingState.zoom)
+                        )
+                    );
             }
 
 
