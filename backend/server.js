@@ -8,10 +8,12 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const fs = require("fs");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config");
 const authRoutes = require("./routes/auth");
+const boardRoutes = require("./routes/boards");
 const Board = require("./models/Board");
 
 
@@ -34,6 +36,20 @@ const io = new Server(server, {
 // MIDDLEWARE
 // ============================================================
 
+app.use((req, res, next) => {
+    const allowedOrigin = process.env.FRONTEND_ORIGIN || req.headers.origin;
+    if (allowedOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+        res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+    }
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+    }
+    next();
+});
+
 app.use(express.json({
     limit: "10mb"
 }));
@@ -41,33 +57,7 @@ app.use(express.json({
 const uploadRoutes = require("./Upload");
 app.use(uploadRoutes);
 app.use("/api/auth", authRoutes);
-
-
-// ============================================================
-// SERVE FRONTEND
-// ============================================================
-
-const rootDirectory =
-    path.join(__dirname, "..");
-
-
-// Home page
-app.get("/", (req, res) => {
-
-    res.sendFile(
-        path.join(
-            rootDirectory,
-            "home.html"
-        )
-    );
-
-});
-
-
-// Static frontend files
-app.use(
-    express.static(rootDirectory)
-);
+app.use("/api/boards", boardRoutes);
 
 
 // ============================================================
@@ -84,6 +74,30 @@ app.get("/health", (req, res) => {
     });
 
 });
+
+
+// ============================================================
+// SERVE REACT FRONTEND (PRODUCTION BUILD)
+// ============================================================
+
+const frontendDistDir = path.join(__dirname, "..", "frontend", "dist");
+
+if (fs.existsSync(frontendDistDir)) {
+    app.use(express.static(frontendDistDir));
+
+    app.use((req, res, next) => {
+        if (
+            req.method !== "GET" ||
+            req.path.startsWith("/api/") ||
+            req.path.startsWith("/uploads/") ||
+            req.path.startsWith("/socket.io/") ||
+            req.path === "/health"
+        ) {
+            return next();
+        }
+        return res.sendFile(path.join(frontendDistDir, "index.html"));
+    });
+}
 
 
 // ============================================================
@@ -147,12 +161,19 @@ function scheduleBoardPersist(board) {
     boardPersistTimers.set(boardId, timer);
 }
 
-async function loadOrCreateBoard(boardId, initialCanvasStyle = "blank") {
-    const cachedBoard = boards.get(boardId);
-    if (cachedBoard) return cachedBoard;
-
+async function loadOrCreateBoard(boardId, initialCanvasStyle = "blank", userId = null) {
     const savedBoard = await Board.findOne({ boardId }).lean();
     if (savedBoard) {
+        if (userId && (!Array.isArray(savedBoard.members) || !savedBoard.members.includes(String(userId)))) {
+            await Board.updateOne(
+                { boardId },
+                { $addToSet: { members: String(userId) } }
+            ).catch((err) => console.error(`Failed to add member to ${boardId}:`, err.message));
+        }
+
+        const cachedBoard = boards.get(boardId);
+        if (cachedBoard) return cachedBoard;
+
         const board = {
             boardId: savedBoard.boardId,
             title: savedBoard.title || "",
@@ -173,8 +194,34 @@ async function loadOrCreateBoard(boardId, initialCanvasStyle = "blank") {
         return board;
     }
 
+    // If the board was deleted from MongoDB directly, drop any stale in-memory copy.
+    const pendingTimer = boardPersistTimers.get(boardId);
+    if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        boardPersistTimers.delete(boardId);
+    }
+    boards.delete(boardId);
+
     const board = getBoard(boardId, initialCanvasStyle);
-    scheduleBoardPersist(board);
+    const now = Date.now();
+    await Board.updateOne(
+        { boardId },
+        {
+            $setOnInsert: {
+                boardId: board.boardId,
+                title: board.title || "",
+                canvasStyle: board.canvasStyle || "blank",
+                ownerId: userId ? String(userId) : null,
+                members: userId ? [String(userId)] : [],
+                colorIndex: 0,
+                currentPage: board.currentPage || 0,
+                pages: board.pages || [],
+                createdAt: now,
+                updatedAt: board.updatedAt || now
+            }
+        },
+        { upsert: true }
+    );
     return board;
 }
 
@@ -561,7 +608,7 @@ io.on("connection", (socket) => {
             // ------------------------------------------------
 
             const board =
-                await loadOrCreateBoard(boardId, initialCanvasStyle);
+                await loadOrCreateBoard(boardId, initialCanvasStyle, socket.user?.userId || null);
 
 
             // ------------------------------------------------
@@ -1459,6 +1506,14 @@ socket.on("canvas-style-change", (data) => {
             }
 
 
+            const targetObjectId =
+                data.objectId ||
+                data.id;
+
+            if (!targetObjectId) {
+                return;
+            }
+
             board.pages[
                 pageIndex
             ].objects =
@@ -1467,7 +1522,7 @@ socket.on("canvas-style-change", (data) => {
                 ].objects.filter(
                     object =>
                         object.id !==
-                        data.objectId
+                        targetObjectId
                 );
 
 
@@ -1483,7 +1538,10 @@ socket.on("canvas-style-change", (data) => {
                 {
 
                     objectId:
-                        data.objectId,
+                        targetObjectId,
+
+                    id:
+                        targetObjectId,
 
                     pageIndex
 

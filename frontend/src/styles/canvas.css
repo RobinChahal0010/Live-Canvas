@@ -1,0 +1,989 @@
+/* =========================================================
+   LIVE CANVAS — WORKSPACE & ROOM CSS
+========================================================= */
+
+html.page-canvas {
+    scroll-behavior: smooth;
+    height: 100%;
+    overflow: hidden;
+}
+
+body.page-canvas {
+    font-family: 'Poppins', sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+body.page-room {
+    font-family: 'Poppins', sans-serif;
+    background: #f7f6f2;
+    color: #1e293b;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+}
+
+.canvas-page-root *,
+.room-page * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+.canvas-page-root #collaborators {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.canvas-page-root .collaborators {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.canvas-page-root header {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    z-index: 300;
+    width: auto;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.canvas-page-root header .logo {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 13px;
+    gap: 7px;
+    border: 1px solid #e8edf4;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 7px 22px rgba(15, 23, 42, 0.10);
+    pointer-events: auto;
+}
+
+.canvas-page-root header .logo-img {
+    width: 27px;
+    height: 27px;
+    object-fit: contain;
+}
+
+.canvas-page-root header .logo h2 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #1e293b;
+}
+
+.canvas-page-root .header-right {
+    display: flex;
+    align-items: center;
+}
+
+.canvas-page-root header .auth-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    pointer-events: auto;
+}
+
+.canvas-page-root .auth-section button {
+    border: none;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #2563eb;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.25s ease;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.10);
+}
+
+.canvas-page-root .auth-section button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+}
+
+/* User Profile Avatar in Header */
+.canvas-page-root .user-avatar-wrap {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.canvas-page-root .user-avatar-ring {
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(#f472b6, #fb923c, #facc15, #34d399, #60a5fa, #a78bfa, #f472b6);
+    z-index: 0;
+    transition: transform .15s ease;
+}
+
+.canvas-page-root .user-avatar-wrap:hover .user-avatar-ring {
+    transform: scale(1.08);
+}
+
+.canvas-page-root .user-avatar {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2.5px solid #ffffff;
+    z-index: 1;
+    display: block;
+    background: #fff;
+}
+
+.canvas-page-root .user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.canvas-page-root .user-menu-dropdown {
+    position: absolute;
+    right: 0;
+    top: 52px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.15), 0 4px 16px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    width: 230px;
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    z-index: 1000;
+    animation: menuFadeIn .18s cubic-bezier(.16, 1, .3, 1);
+}
+
+.canvas-page-root .user-menu-dropdown.show {
+    display: flex;
+}
+
+@keyframes menuFadeIn {
+    from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.canvas-page-root .user-menu-header {
+    padding: 10px 12px 8px;
+}
+
+.canvas-page-root .user-menu-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.canvas-page-root .user-menu-email {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.canvas-page-root .user-menu-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 4px 0;
+}
+
+.canvas-page-root .user-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    transition: background .12s ease, color .12s ease;
+}
+
+.canvas-page-root .user-menu-item:hover {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.canvas-page-root .user-menu-logout {
+    color: #ef4444 !important;
+}
+
+.canvas-page-root .user-menu-logout:hover {
+    background: #fef2f2 !important;
+    color: #dc2626 !important;
+}
+
+.canvas-page-root .auth-section .user-menu-logout {
+    background: #ffffff !important;
+    color: #ef4444 !important;
+    box-shadow: none;
+}
+
+.canvas-page-root .auth-section .user-menu-logout:hover {
+    background: #fef2f2 !important;
+    color: #dc2626 !important;
+    transform: none;
+    box-shadow: none;
+}
+
+/* =========================================================
+   MAIN
+========================================================= */
+.canvas-page-root main {
+    width: 100%;
+    height: 100vh;
+    min-height: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+.canvas-page-root .canvas-section {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+    overflow: visible;
+    position: relative;
+}
+
+/* =========================================================
+   TOP CANVAS BAR
+========================================================= */
+.canvas-page-root .canvas-topbar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 0;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.canvas-page-root .document-info {
+    display: flex;
+    align-items: center;
+    position: fixed;
+    top: 16px;
+    left: 238px;
+    height: 44px;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e8edf4;
+    border-radius: 12px;
+    box-shadow: 0 7px 22px rgba(15, 23, 42, 0.10);
+}
+
+.canvas-page-root .document-info input {
+    border: none;
+    outline: none;
+    font-family: 'Poppins', sans-serif;
+    background: transparent;
+    color: #202333;
+    width: 18px;
+    min-width: 18px;
+    max-width: 260px;
+    padding: 4px 2px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.canvas-page-root .document-info input:hover,
+.canvas-page-root .document-info input:focus {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+/* =========================================================
+   COLLABORATORS
+========================================================= */
+.canvas-page-root .collaborators {
+    position: fixed;
+    top: 16px;
+    right: 78px;
+    min-height: 44px;
+    padding: 4px 6px;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e8edf4;
+    border-radius: 12px;
+    box-shadow: 0 7px 22px rgba(15, 23, 42, 0.10);
+    display: flex;
+    align-items: center;
+    overflow: visible;
+    z-index: 100;
+}
+
+.canvas-page-root .collaborator-list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: visible;
+    position: relative;
+    z-index: 100;
+}
+
+.canvas-page-root .collaborator-list .avatar,
+.canvas-page-root .avatar {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin-left: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    background: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+    flex-shrink: 0;
+    cursor: pointer;
+    overflow: hidden !important;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.canvas-page-root .collaborator-list .avatar:hover,
+.canvas-page-root .avatar:hover {
+    transform: translateY(-2px) scale(1.12);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+    z-index: 99999;
+}
+
+.canvas-page-root .avatar img,
+.canvas-page-root .avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+#avatarGlobalTooltip {
+    position: fixed;
+    color: #ffffff;
+    font-family: 'Poppins', 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    padding: 5px 9px;
+    border-radius: 7px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    z-index: 2147483647;
+    letter-spacing: 0.01em;
+}
+
+#avatarGlobalTooltip.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.canvas-page-root .avatar.more {
+    background: #64748b;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    border: 2px solid #ffffff;
+}
+
+.canvas-page-root .share-btn {
+    margin-left: 4px;
+    border: none;
+    background: #6754d9;
+    color: white;
+    padding: 8px 11px;
+    border-radius: 9px;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.canvas-page-root .share-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(103, 84, 217, 0.25);
+}
+
+.canvas-page-root .board-code-btn {
+    border: 1px solid #dbe3f4;
+    background: #f8fafc;
+    color: #1e293b;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.canvas-page-root .board-code-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* =========================================================
+   TOOLBAR
+========================================================= */
+.canvas-page-root .canvas-toolbar {
+    position: absolute;
+    top: 200px;
+    left: 18px;
+    z-index: 150;
+    width: 52px;
+    height: auto;
+    max-height: none;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    overflow: visible;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(14px);
+}
+
+.canvas-page-root .tool {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #4b5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.18s ease;
+    position: relative;
+}
+
+.canvas-page-root .tool:hover {
+    background: #f1f3f8;
+    color: #4f46e5;
+}
+
+.canvas-page-root .tool:active {
+    transform: scale(0.92);
+}
+
+.canvas-page-root .tool.active-tool {
+    background: #eeeaff;
+    color: #4f46e5;
+}
+
+.canvas-page-root .toolbar-divider {
+    width: 28px;
+    height: 1px;
+    min-height: 1px;
+    background: #e5e7eb;
+    margin: 4px 0;
+}
+
+.canvas-page-root .toolbar-spacer {
+    display: none;
+}
+
+/* =========================================================
+   NOTEBOOK AREA & PAGE
+========================================================= */
+.canvas-page-root .notebook-area {
+    flex: 1;
+    overflow: hidden;
+    padding: 0;
+    display: block;
+    position: relative;
+    background-color: #fbfcfe;
+    background-image: radial-gradient(circle, rgba(148, 163, 184, 0.28) 1.1px, transparent 1.2px);
+    background-size: 24px 24px;
+}
+
+.canvas-page-root .notebook-page {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    cursor: none;
+    transform-origin: top center;
+    will-change: transform;
+}
+
+.canvas-page-root .notebook-page.canvas-pan-ready {
+    cursor: grab;
+}
+
+.canvas-page-root .notebook-page.is-panning-canvas {
+    cursor: grabbing;
+}
+
+/* =========================================================
+   COLLABORATIVE CURSORS
+========================================================= */
+#canvasPointers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    overflow: visible;
+}
+
+.remote-canvas-cursor {
+    position: absolute;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-start;
+    z-index: 1000;
+    transform: translate(0, 0);
+    transition: left 0.06s linear, top 0.06s linear, opacity 0.2s ease;
+}
+
+.remote-canvas-cursor .cursor-pointer {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+}
+
+.remote-canvas-cursor .cursor-label {
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-left: 2px;
+    margin-top: 18px;
+    white-space: nowrap;
+    opacity: 1;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    color: #ffffff;
+    background-color: currentColor;
+    font-family: 'Poppins', 'Outfit', sans-serif;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* =========================================================
+   PAPER & DRAWING CANVAS & OBJECT LAYER
+========================================================= */
+.paper-background {
+    position: absolute;
+    inset: 0;
+    background-color: #ffffff;
+    background-image: none;
+    pointer-events: none;
+    z-index: 0;
+}
+
+#drawingBoard {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    cursor: crosshair;
+    touch-action: none;
+    z-index: 2;
+}
+
+.object-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+    z-index: 3;
+    transform-origin: 0 0;
+    overflow: visible;
+}
+
+/* =========================================================
+   CANVAS NAVIGATION DOCK
+========================================================= */
+.canvas-navigation {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid #e8edf4;
+    border-radius: 13px;
+    box-shadow: 0 9px 26px rgba(15, 23, 42, 0.14);
+}
+
+.canvas-navigation .tool {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 9px;
+}
+
+.canvas-navigation .tool:hover {
+    background: #f1efff;
+}
+
+.navigation-divider {
+    width: 1px;
+    height: 24px;
+    margin: 0 4px;
+    background: #e5e7eb;
+}
+
+.canvas-navigation #zoomValue {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 38px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================================================
+   TOOL SETTINGS POPOVER
+========================================================= */
+.tool-settings-popover {
+    position: fixed;
+    left: 82px;
+    z-index: 100000;
+    display: none;
+    width: 282px;
+    padding: 16px;
+    color: #172033;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 16px;
+    box-shadow: 0 16px 42px rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+
+.tool-settings-popover.show {
+    display: block;
+}
+
+.tool-settings-heading {
+    margin-bottom: 12px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.tool-colors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 16px;
+    padding: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.42);
+}
+
+.tool-colors.is-hidden {
+    display: none;
+}
+
+.tool-colors button,
+.tool-custom-color {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid rgba(71, 85, 105, 0.28);
+    border-radius: 50%;
+    background: var(--swatch);
+    cursor: pointer;
+}
+
+.tool-colors button:hover {
+    transform: scale(1.12);
+    border-color: #ffffff;
+}
+
+.tool-colors button.is-selected,
+.tool-custom-color.is-selected {
+    border: 2px solid #111827;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82);
+}
+
+.tool-custom-color {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(100, 116, 139, 0.34);
+    border-radius: 9px;
+    background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #8b5cf6, #ef4444);
+}
+
+.tool-custom-color input {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.tool-width-control {
+    display: grid;
+    grid-template-columns: 1fr 1fr 38px;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tool-width-control.is-hidden {
+    display: none;
+}
+
+.tool-width-control input {
+    width: 100%;
+    accent-color: #8b5cf6;
+}
+
+.tool-width-control output {
+    display: grid;
+    place-items: center;
+    height: 32px;
+    border: 1px solid rgba(100, 116, 139, 0.34);
+    border-radius: 9px;
+    color: #334155;
+    background: rgba(255, 255, 255, 0.42);
+}
+
+#objectLayer img.is-selected-object,
+#objectLayer [data-type="text"].is-selected-object,
+#objectLayer [data-type="sticky"].is-selected-object {
+    outline: 3px solid #6754d9;
+    outline-offset: 3px;
+}
+
+.sticky-note {
+    position: absolute;
+    box-sizing: border-box;
+    width: 180px;
+    min-height: 120px;
+    padding: 18px;
+    overflow-wrap: anywhere;
+    color: #3f3320;
+    background: #fff3a6;
+    border: 1px solid rgba(181, 146, 33, 0.25);
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    cursor: text;
+    pointer-events: auto;
+    outline: none;
+}
+
+.sticky-note:empty::before {
+    content: "Write something…";
+    color: #897c56;
+}
+
+.sticky-note:focus {
+    outline: 2px solid #8b5cf6;
+    outline-offset: 2px;
+}
+
+.canvas-page-root footer {
+    display: none;
+    text-align: center;
+    padding: 18px;
+    box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* =========================================================
+   ROOM PAGE
+========================================================= */
+.room-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f7f6f2;
+}
+
+.room-card {
+    width: 420px;
+    padding: 40px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.10);
+    text-align: center;
+}
+
+.room-card h1 {
+    margin-bottom: 8px;
+}
+
+.room-card p {
+    color: #777;
+    margin-bottom: 30px;
+}
+
+.room-card button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    transition: 0.25s ease;
+}
+
+.room-card button:active {
+    transform: scale(0.96);
+}
+
+#createRoomBtn {
+    background: #111827;
+    color: white;
+}
+
+#joinRoomBtn {
+    background: #f1f3f7;
+    color: #222;
+}
+
+.join-section,
+.created-room {
+    display: none;
+    margin-top: 20px;
+}
+
+.join-section.open,
+.created-room.open {
+    display: block;
+}
+
+.join-section input,
+.created-room input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-family: 'Poppins', sans-serif;
+}
+
+.created-room {
+    padding: 15px;
+    background: #f7f7ff;
+    border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+    .canvas-page-root header {
+        left: 10px;
+        right: 10px;
+    }
+
+    .canvas-page-root header .logo h2 {
+        display: none;
+    }
+
+    .canvas-page-root .document-info input {
+        min-width: 18px;
+        max-width: 200px;
+    }
+
+    .canvas-page-root .collaborators {
+        top: 68px;
+        right: 12px;
+    }
+
+    .canvas-page-root .canvas-toolbar {
+        top: 126px;
+        left: 10px;
+    }
+
+    .canvas-page-root .board-code-btn {
+        display: none;
+    }
+
+    .canvas-page-root .document-info {
+        top: 68px;
+        left: 10px;
+    }
+}

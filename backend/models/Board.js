@@ -17,6 +17,20 @@ const boardSchema = new mongoose.Schema(
             enum: ["blank", "grid", "dots", "lines"],
             default: "blank"
         },
+        ownerId: {
+            type: String,
+            default: null,
+            index: true
+        },
+        members: {
+            type: [String],
+            default: [],
+            index: true
+        },
+        colorIndex: {
+            type: Number,
+            default: 0
+        },
         currentPage: {
             type: Number,
             default: 0,
@@ -26,6 +40,10 @@ const boardSchema = new mongoose.Schema(
         pages: {
             type: mongoose.Schema.Types.Mixed,
             default: []
+        },
+        createdAt: {
+            type: Number,
+            default: () => Date.now()
         },
         updatedAt: {
             type: Number,
