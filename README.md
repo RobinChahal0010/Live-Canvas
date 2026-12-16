@@ -256,7 +256,7 @@ Live-Canvas/
 
 ### Saved Boards dashboard
 
-<img width="1911" height="933" alt="image" src="https://github.com/user-attachments/assets/491e58b6-4918-4d8e-8dd8-83c29b4ae52e" />
+<img width="1911" height="933" alt="saved boards" src="https://github.com/user-attachments/assets/f8700fd0-ff10-4468-afff-72503a7f118d" />
 
 
 ### Collaborative canvas
@@ -264,9 +264,7 @@ Live-Canvas/
 <img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/4776365a-3461-487f-ae31-f983095ede0b" />
 
 
-
-
-<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/eea2937e-cb7a-40b6-b5d7-a8d7f4d1234e" />
+<img width="1919" height="1079" alt="collaboration2" src="https://github.com/user-attachments/assets/02fb5bc3-3ca8-4783-a53f-be6a551f8643" />
 
 
 
