@@ -7,8 +7,6 @@
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
-const path = require("path");
-const fs = require("fs");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config");
@@ -74,30 +72,6 @@ app.get("/health", (req, res) => {
     });
 
 });
-
-
-// ============================================================
-// SERVE REACT FRONTEND (PRODUCTION BUILD)
-// ============================================================
-
-const frontendDistDir = path.join(__dirname, "..", "frontend", "dist");
-
-if (fs.existsSync(frontendDistDir)) {
-    app.use(express.static(frontendDistDir));
-
-    app.use((req, res, next) => {
-        if (
-            req.method !== "GET" ||
-            req.path.startsWith("/api/") ||
-            req.path.startsWith("/uploads/") ||
-            req.path.startsWith("/socket.io/") ||
-            req.path === "/health"
-        ) {
-            return next();
-        }
-        return res.sendFile(path.join(frontendDistDir, "index.html"));
-    });
-}
 
 
 // ============================================================

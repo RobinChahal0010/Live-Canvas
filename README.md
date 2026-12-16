@@ -115,7 +115,7 @@ flowchart LR
 
 The backend is a Node.js application using Express and Socket.IO.
 
-- Express serves the project root as static files and sends `home.html` for `GET /`.
+- The backend exposes API and health endpoints; the frontend is served separately by Vite during development.
 - `express.json({ limit: "10mb" })` is enabled for JSON request bodies.
 - Socket.IO uses the same HTTP server as Express and accepts `GET` and `POST` origins through its current permissive CORS configuration (`origin: "*"`).
 - `GET /health` returns `{ status, service, boards, time }`, which is useful for checking that the process is alive.
@@ -278,38 +278,44 @@ Live-Canvas/
 ## Run locally
 
 1. Clone or download this repository, then open a terminal in the project root.
-2. Install the backend dependencies:
+2. Install the backend and frontend dependencies:
 
    ```bash
    cd backend
+   npm install
+   cd ..\frontend
    npm install
    ```
 
     For local development, the backend creates and persists a random JWT secret in the ignored `backend/.jwt-secret` file when `JWT_SECRET` is not set. Production must provide `JWT_SECRET` explicitly. Set `MONGODB_URI` in `backend/.env` to use a non-default MongoDB instance.
 
-3. Start LiveCanvas:
+3. Start the backend in one terminal:
 
    ```bash
+   cd backend
    npm start
    ```
+4. Start the frontend in a second terminal:
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
-5. Create an account, open a board from **Saved Boards**, and share the board code with another browser session to try real-time collaboration.
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+
+5. Open [http://localhost:5173](http://localhost:5173) in your browser. `npm start` runs only the backend; use the frontend URL to open LiveCanvas.
+6. Create an account, open a board from **Saved Boards**, and share the board code with another browser session to try real-time collaboration.
 
 ### Useful local URLs
 
 | URL | Description |
 | --- | --- |
-| `http://localhost:3000/` | Landing page |
+| `http://localhost:5173/` | LiveCanvas frontend |
 | `http://localhost:3000/health` | JSON health/status response |
-| `http://localhost:3000/login.html` | Login page |
-| `http://localhost:3000/signup.html` | Registration page |
-| `http://localhost:3000/saved.html` | Saved Boards dashboard |
 
 ## Development notes
 
 - The server runs on port `3000` by default.
-- The server serves the frontend directly, so a separate frontend development server is not required.
+- The frontend runs separately on port `5173`; the backend does not serve or redirect to the UI.
 - Restarting the Node.js server clears its active in-memory boards. Browser-local saved boards and accounts remain in that browser unless local storage is cleared.
 - For a clean local demo, clear the site’s local storage in your browser’s developer tools and restart the server.
 
